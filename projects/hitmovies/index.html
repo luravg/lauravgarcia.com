@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What makes a movie a hit? Timing, budget and genre</title>
+<meta name="description" content="A data analytics project on 2,947 movies: does release timing matter, or is it just what gets released? SQL, TMDB data and an interactive dashboard.">
+<meta property="og:title" content="What makes a movie a hit?">
+<meta property="og:description" content="Release timing, budget, genre, runtime and directors, across 2,947 movies (1980–2016).">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎬%3C/text%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:#14181C;color:#fff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;line-height:1.45}
+.lb{max-width:1200px;margin:0 auto;padding:24px 20px 32px}
+.lb h1{font-size:clamp(38px,9vw,72px);line-height:1.02;letter-spacing:-.03em;font-weight:800;margin:0 0 14px}
+.lb h2{font-size:clamp(26px,5vw,38px);line-height:1.1;letter-spacing:-.02em;font-weight:800;margin:0 0 8px}
+.lb h3{font-size:14px;margin:0 0 2px;font-weight:600}
+.lb h1 .hl{color:#14181C;background:#C6FF33;padding:0 .14em;border-radius:6px;white-space:nowrap}
+.lb .hero{position:relative;padding:34px 6px 10px;background:radial-gradient(ellipse at 15% 0%,rgba(198,255,51,.16),transparent 55%),radial-gradient(ellipse at 90% 20%,rgba(64,188,244,.16),transparent 55%),radial-gradient(ellipse at 60% 100%,rgba(255,128,0,.12),transparent 55%)}
+.lb .eyebrow{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#C6FF33;font-weight:700;margin:0 0 8px}
+.lb .byline{color:#99AABB;font-size:14px;margin:0 0 12px}
+.lb .lede{font-size:clamp(16px,2.4vw,20px);color:#fff;max-width:1000px;margin:0 0 14px}
+.lb .lede b{color:#C6FF33}
+.lb .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0 8px}
+.lb .stat{background:rgba(31,37,44,.85);border:1px solid #2D3640;border-radius:12px;padding:14px 16px;border-top-width:4px}
+.lb .stat .big{font-size:clamp(30px,6vw,46px);font-weight:800;letter-spacing:-.02em;line-height:1.05}
+.lb .stat .big b{font-weight:800;color:inherit}
+.lb .stat .lab{font-size:13px;color:#99AABB;margin-top:4px}
+.lb .stat .lab b{color:#fff}
+.lb nav{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 8px}
+.lb nav a{display:inline-flex;align-items:center;gap:8px;background:#1F252C;color:#fff;border:1.5px solid #C6FF33;padding:9px 16px;border-radius:10px;font-size:14px;font-weight:700;box-shadow:0 3px 0 #C6FF33;text-decoration:none;transition:transform .12s,box-shadow .12s,background .12s;cursor:pointer}
+.lb nav a::after{content:'↓';color:#C6FF33;font-weight:800}
+.lb nav a:nth-child(3n+2){border-color:#40BCF4;box-shadow:0 3px 0 #40BCF4}
+.lb nav a:nth-child(3n+2)::after{color:#40BCF4}
+.lb nav a:nth-child(3n){border-color:#FF8000;box-shadow:0 3px 0 #FF8000}
+.lb nav a:nth-child(3n)::after{color:#FF8000}
+.lb nav a:hover{transform:translateY(-2px);background:#2a323b}
+.lb nav a:active{transform:translateY(3px);box-shadow:0 0 0 transparent}
+.lb section{margin-top:28px;padding-top:6px}
+.lb .sub{color:#99AABB;font-size:13px;margin:0 0 10px;max-width:1100px}
+.lb section h2+.sub{font-size:14px}
+.lb .take{font-size:14px;color:#99AABB;margin:8px 0 0;max-width:1100px}
+.lb .take b{color:#fff;font-weight:600}
+.lb .panel{background:#1F252C;border:1px solid #2D3640;border-radius:10px;padding:14px;margin-bottom:14px}
+.lb .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.lb .chart{position:relative;min-height:220px;width:100%}
+.lb .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:#99AABB;margin:0 0 6px}
+.lb .chip{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+.lb .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px;font-size:13px;color:#99AABB}
+.lb select,.lb button{background-color:#14181C;color:#fff;border:1px solid #2D3640;border-radius:6px;padding:5px 8px;font-size:13px;font-family:inherit}
+.lb button{cursor:pointer}
+.lb table{border-collapse:collapse;width:100%;font-size:13px}
+.lb th{text-align:left;color:#99AABB;font-weight:500;padding:5px 8px;border-bottom:1px solid #2D3640}
+.lb td{padding:5px 8px;border-bottom:1px solid #2D3640}
+.lb td.n,.lb th.n{text-align:right;font-variant-numeric:tabular-nums}
+.lb .tablewrap{overflow-x:auto}
+.lb .tip{position:absolute;background:#1F252C;border:1px solid #2D3640;padding:6px 8px;border-radius:6px;font-size:12px;white-space:pre-line;pointer-events:none;z-index:5;color:#fff}
+.lb .toggle{display:inline-flex;margin-bottom:12px;border:1px solid #2D3640;border-radius:99px;overflow:hidden}
+.lb .toggle button{border:0;border-radius:0;background:transparent;color:#99AABB;padding:6px 16px}
+.lb .toggle button.on{background:#C6FF33;color:#14181C;font-weight:600}
+.lb #caveats .panel{padding:14px 18px;margin-top:14px}
+.lb #caveats h2.small{font-size:18px;letter-spacing:0;margin:0 0 10px;font-weight:800}
+.lb ul.friendly{list-style:none;padding:0;margin:0;color:#99AABB;font-size:13.5px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:4px 28px}
+.lb ul.friendly li{margin:0;padding-left:20px;position:relative;line-height:1.7}
+.lb ul.friendly li::before{content:'';position:absolute;left:2px;top:9px;width:8px;height:8px;border-radius:50%;background:#C6FF33}
+.lb ul.friendly li:nth-child(3n+2)::before{background:#40BCF4}
+.lb ul.friendly li:nth-child(3n)::before{background:#FF8000}
+.lb ul.friendly b{color:#fff}
+.lb footer{margin-top:28px;padding-top:14px;border-top:1px solid #2D3640;font-size:12px;color:#99AABB}
+.lb footer a{color:#C6FF33}
+.noscript{padding:20px;color:#99AABB}
+</style>
+</head>
+<body>
+<div class="lb">
+<header>
+<div class="hero">
+<p class="eyebrow">A box office investigation</p>
+<h1>What makes a movie <span class="hl">a hit?</span></h1>
+<p class="byline">A data analytics portfolio project by Laura V. Garcia · SQL, TMDB data, interactive charts</p>
+<p class="lede" data-draw="lede">—</p>
+<div class="stats" data-draw="heroStats"></div>
+</div>
+<p class="byline" style="margin:-6px 0 10px"><a href="/" style="color:#C6FF33">← lauravgarcia.com</a></p>
+<nav><a href="#caveats">Read this first</a><a href="#timing">Does timing matter?</a><a href="#planner">Release planner</a><a href="#anatomy">Anatomy of a hit</a></nav>
+</header>
+<noscript><p class="noscript">This dashboard needs JavaScript to draw its charts.</p></noscript>
+
+<section id="caveats">
+<div class="panel">
+<h2 class="small">Read this first</h2>
+<ul class="friendly">
+<li><b>A hit</b> = earned at least 3× its budget.</li>
+<li><b>Movies:</b> 1980–2016, budget $1M+, not inflation-adjusted.</li>
+<li><b>Missing:</b> movies with no budget or revenue data.</li>
+<li><b>Big budgets</b> have a harder time hitting 3×.</li>
+<li><b>Genres overlap:</b> one movie can count in several.</li>
+<li><b>Patterns, not causes:</b> studios pick dates for their best movies.</li>
+</ul>
+</div>
+</section>
+
+<section id="timing">
+<p class="eyebrow">01 · The big question</p>
+<h2>Does timing matter, or is it just what gets released?</h2>
+<p class="sub">A hit here is a movie that earned at least 3× its budget. Each line is the hit rate for movies released in that month; hollow dots are months with fewer than 30 movies, so treat them as noise.</p>
+<div class="panel">
+<div class="legend"><span><i class="chip" style="background:#fff"></i>All movies</span><span><i class="chip" style="background:#C6FF33"></i>Under $10M budget</span><span><i class="chip" style="background:#40BCF4"></i>$10M–$50M</span><span><i class="chip" style="background:#FF8000"></i>Over $50M</span></div>
+<div class="chart" style="min-height:300px" data-draw="hitMonth">—</div>
+</div>
+<p class="take" data-draw="bigbudget">—</p>
+<p class="take">Short answer: partly. June and December are strong and September is weak in nearly every budget tier, and the swing is biggest for expensive movies. Low-budget movies bounce around more because there are far fewer of them in each month.</p>
+</section>
+
+<section id="planner">
+<p class="eyebrow">02 · Try it yourself</p>
+<h2>Release planner</h2>
+<p class="sub">Pick a genre to see how release month plays out for it. Faded bars have fewer than 30 movies, so don't lean on them.</p>
+<div class="controls"><label>Genre <select data-draw="genreSel" aria-label="Genre"></select></label><button id="resetBtn" type="button">Reset</button></div>
+<p class="take" data-draw="plannerNote" style="margin:0 0 10px">—</p>
+<div class="grid">
+<div class="panel"><h3>Hit rate by release month</h3><p class="sub">Share of movies earning at least 3× budget. Dashed line is the average across all months.</p><div class="chart" data-draw="plannerHit">—</div></div>
+<div class="panel"><h3>Median revenue by release month</h3><p class="sub">Worldwide revenue in $ millions, median movie. Numbers under the months are movie counts.</p><div class="chart" data-draw="plannerRev">—</div></div>
+</div>
+</section>
+
+<section id="anatomy">
+<p class="eyebrow">03 · Under the hood</p>
+<h2>Anatomy of a hit</h2>
+<p class="sub">What else separates hits from misses, always compared inside a budget tier so big and small movies are not mixed.</p>
+<div class="panel">
+<h3>Genre</h3><p class="sub">Hit rate by genre. Grey bar is all budgets; dots split it by budget tier. Hollow dots have fewer than 30 movies.</p>
+<div class="legend"><span><i class="chip" style="background:#C6FF33"></i>Under $10M</span><span><i class="chip" style="background:#40BCF4"></i>$10M–$50M</span><span><i class="chip" style="background:#FF8000"></i>Over $50M</span></div>
+<div class="chart" style="min-height:380px" data-draw="genreDots">—</div>
+<p class="take">Horror tops the overall list, but almost all of that is cheap horror. Family and animation hold up across budget tiers.</p>
+</div>
+<div class="grid">
+<div class="panel"><h3>Runtime</h3><p class="sub">Hit rate by runtime group and budget tier.</p><div class="legend"><span><i class="chip" style="background:#C6FF33"></i>Under $10M</span><span><i class="chip" style="background:#40BCF4"></i>$10M–$50M</span><span><i class="chip" style="background:#FF8000"></i>Over $50M</span></div><div class="chart" data-draw="runtimeChart">—</div><p class="take">Movies over two hours hit most often in every tier, and mid-length movies hit least.</p></div>
+<div class="panel"><h3>Sequels</h3><p class="sub">Movies carrying TMDB's sequel keyword versus everything else. The tag is incomplete, so this understates sequels.</p><div class="chart" style="min-height:140px" data-draw="sequelChart">—</div></div>
+</div>
+<div class="panel">
+<h3>Top 10 movies</h3><p class="sub">Switch between the biggest earners and the best return on budget. Revenue is worldwide and not adjusted for inflation, so older classics are under-represented. Ratings are the public TMDB audience score from the dataset snapshot.</p>
+<div class="toggle" role="group" aria-label="Top 10 ranking"><button type="button" id="topRev" class="on" aria-pressed="true">Biggest revenue</button><button type="button" id="topRoi" aria-pressed="false">Best return on budget</button></div>
+<div class="tablewrap"><table><thead><tr><th class="n">#</th><th>Movie</th><th class="n">Year</th><th class="n">Budget $M</th><th class="n">Revenue $M</th><th class="n">Return (× budget)</th><th class="n">Rating (TMDB, /10)</th></tr></thead><tbody data-draw="topbody"></tbody></table></div>
+</div>
+<div class="panel">
+<h3>Directors with a track record</h3><p class="sub">The top 10 directors by hit rate, among those with five or more movies in the data. Small samples and franchise work flatter these, so treat this as a curiosity, not a skill ranking.</p>
+<div class="tablewrap"><table><thead><tr><th class="n">#</th><th>Director</th><th class="n">Movies</th><th class="n">Hit rate %</th><th class="n">Avg revenue $M</th></tr></thead><tbody data-draw="dirbody"></tbody></table></div>
+</div>
+</section>
+
+<footer>Source: TMDB 5000 Movies and Credits (Kaggle). Cleaned and grouped with SQL. This product uses TMDB data but is not endorsed or certified by TMDB.</footer>
+</div>
+<script src="d3.v7.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
