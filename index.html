@@ -804,9 +804,11 @@ html>body{padding-bottom:0}
 #p-facts ul{list-style:none;padding-left:0;margin:0}#p-facts ul li{position:relative;padding-left:1.3em;margin:.25em 0}#p-facts ul li::before{content:"";position:absolute;left:.15em;top:calc(.5lh - 4.5px);width:9px;height:9px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpolygon points='20,1 22.8,15.15 36.45,10.5 25.6,20 36.45,29.5 22.8,24.85 20,39 17.2,24.85 3.55,29.5 14.4,20 3.55,10.5 17.2,15.15' fill='%232e2a3d'/%3E%3C/svg%3E") center/contain no-repeat}
 /* portfolio icon parked (hidden) until she has projects: remove class "parked" to bring back */
 button.parked{display:none!important}
+/* pop-ups never taller than the screen; title bar (close button) stays visible */
+.pop{max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain}.pop>.bar{position:sticky;top:0;z-index:2}
 /* mobile: straight tagline, smaller marquee text */
 .hero .tag{transform:none!important}
-@media(max-width:600px){.marq{font-size:11px!important;padding:5px 0!important;line-height:1.2!important}}
+@media(max-width:600px){.marq{font-size:11px!important;padding:8px 0!important}}
 /* skills: ordered so each row holds a pair (no lone chip) */
 .ed-tools.sm:not(.tl){display:grid!important;grid-template-columns:max-content;gap:8px}.ed-tools.sm.skw{grid-template-columns:1fr}.ed-tools.sm:not(.tl) .skr{display:flex;gap:8px;font-style:normal}.ed-tools.sm:not(.tl) .skr span{flex:1 1 auto;text-align:center;white-space:nowrap}
 @media(min-width:821px) and (max-width:1060px){.ed-tools.sm:not(.tl) span{font-size:12px;padding:6px 9px}}@media(min-width:821px) and (max-width:900px){.ed-tools.sm:not(.tl) span{font-size:11px;padding:5px 8px}}@media(max-width:480px){.ed-tools.sm:not(.tl) span{font-size:11px;padding:5px 8px}}
@@ -1055,6 +1057,11 @@ document.querySelectorAll('button[data-href]').forEach(b=>b.addEventListener('cl
 (function(){const t=document.querySelector('.ed-tools.tl'),sk=document.querySelector('.ed-tools.sm:not(.tl)');if(!t||!sk)return;
 const fit=()=>{sk.classList.remove('skw');sk.style.width='';const k=[...t.children].map(e=>{const r=document.createRange();r.selectNodeContents(e);return r.getBoundingClientRect()});if(!k.length)return;const w=Math.max(...k.map(r=>r.right))-sk.getBoundingClientRect().left;const nat=sk.getBoundingClientRect().width;const rows=[...sk.querySelectorAll('.skr')].map(r=>r.scrollWidth);const ww=Math.min(w,nat);if(ww>Math.max(...rows)){sk.style.width=Math.round(ww)+'px';sk.classList.add('skw')}};
 addEventListener('resize',fit);addEventListener('load',fit);if(document.fonts)document.fonts.ready.then(fit);fit()})();
+// tap/click outside an open pop-up closes it; Esc closes too
+(function(){const openPops=()=>[...document.querySelectorAll('.pop')].filter(w=>!w.hidden&&!w.classList.contains('closed')&&w.getBoundingClientRect().height>0);
+const shut=w=>{const x=w.querySelector('[data-act="close"],.x');x&&x.click()};
+document.addEventListener('pointerdown',e=>{if(e.target.closest('.pop,[data-open],[data-href]'))return;openPops().forEach(shut)},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')openPops().forEach(shut)});})();
 </script>
 </body>
 </html>
