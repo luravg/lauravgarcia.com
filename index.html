@@ -805,7 +805,7 @@ html>body{padding-bottom:0}
 /* portfolio icon parked (hidden) until she has projects: remove class "parked" to bring back */
 button.parked{display:none!important}
 /* skills: ordered so each row holds a pair (no lone chip) */
-.ed-tools.sm:not(.tl){display:grid!important;grid-template-columns:max-content;gap:8px}.ed-tools.sm:not(.tl) .skr{display:flex;gap:8px;font-style:normal}.ed-tools.sm:not(.tl) .skr span{flex:1 1 auto;text-align:center;white-space:nowrap}
+.ed-tools.sm:not(.tl){display:grid!important;grid-template-columns:max-content;gap:8px}.ed-tools.sm.skw{grid-template-columns:1fr}.ed-tools.sm:not(.tl) .skr{display:flex;gap:8px;font-style:normal}.ed-tools.sm:not(.tl) .skr span{flex:1 1 auto;text-align:center;white-space:nowrap}
 @media(min-width:821px) and (max-width:1060px){.ed-tools.sm:not(.tl) span{font-size:12px;padding:6px 9px}}@media(min-width:821px) and (max-width:900px){.ed-tools.sm:not(.tl) span{font-size:11px;padding:5px 8px}}@media(max-width:480px){.ed-tools.sm:not(.tl) span{font-size:11px;padding:5px 8px}}
 /* experience: date sits right under the company name */
 @media(min-width:821px){:root.e-b .ed-row{grid-template-rows:auto 1fr}:root.e-b .ed-row .ed-d{align-self:start}}
@@ -1049,6 +1049,9 @@ btn.addEventListener('click',async()=>{if(!dl){open();return}
 try{const r=await fetch('resume.pdf');const b=await r.blob();await dl.save({filename:'Resume - Laura Garcia.pdf',data:b})}
 catch(e){const c=e&&e.code;if(c==='declined'||c==='rate_limited')return;open()}});})();
 document.querySelectorAll('button[data-href]').forEach(b=>b.addEventListener('click',()=>{const a=document.createElement('a');a.href=b.dataset.href;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}));
+(function(){const t=document.querySelector('.ed-tools.tl'),sk=document.querySelector('.ed-tools.sm:not(.tl)');if(!t||!sk)return;
+const fit=()=>{sk.classList.remove('skw');sk.style.width='';const k=[...t.children].map(e=>{const r=document.createRange();r.selectNodeContents(e);return r.getBoundingClientRect()});if(!k.length)return;const w=Math.max(...k.map(r=>r.right))-sk.getBoundingClientRect().left;const nat=sk.getBoundingClientRect().width;const rows=[...sk.querySelectorAll('.skr')].map(r=>r.scrollWidth);const ww=Math.min(w,nat);if(ww>Math.max(...rows)){sk.style.width=Math.round(ww)+'px';sk.classList.add('skw')}};
+addEventListener('resize',fit);addEventListener('load',fit);if(document.fonts)document.fonts.ready.then(fit);fit()})();
 </script>
 </body>
 </html>
